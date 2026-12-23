@@ -1,0 +1,34 @@
+{
+  "reference": {
+    "ambiguous_or_conflicting": 73,
+    "cases": 144,
+    "cases_passed": 144,
+    "false_exact": 0,
+    "missing": 0,
+    "pairs": 72,
+    "pairs_passed": 72
+  },
+  "state_or_bounds_changed": 75,
+  "states": {
+    "ambiguous": 28,
+    "conflict": 45,
+    "exact": 71
+  },
+  "transitions": {
+    "ambiguous -> ambiguous": 4,
+    "ambiguous -> conflict": 4,
+    "ambiguous -> exact": 16,
+    "conflict -> conflict": 16,
+    "exact -> conflict": 9,
+    "exact -> exact": 23
+  },
+  "wrong_clock": {
+    "ambiguous_or_conflicting": 73,
+    "cases": 144,
+    "cases_passed": 69,
+    "false_exact": 28,
+    "missing": 0,
+    "pairs": 72,
+    "pairs_passed": 27
+  }
+}

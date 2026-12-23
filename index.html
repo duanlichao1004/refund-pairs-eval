@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refund Pairs Eval · Which pack was refunded?</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#122d39;background:#f4f5f0;--teal:#076556;--muted:#4f6570;--line:#cbd4ce;--gold:#a94418}
+*{box-sizing:border-box}body{margin:0}main{max-width:1000px;margin:auto;padding:26px clamp(18px,5vw,54px)}
+header,footer,.row,.title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #99aaa6;font-size:13px;letter-spacing:1.4px;font-weight:700}header span{color:var(--teal)}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.05;letter-spacing:-.05em;max-width:790px;margin:28px 0 12px}
+h2{font-size:17px;letter-spacing:-.3px;margin:0}p{line-height:1.55;margin:8px 0;color:var(--muted)}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(14px,3vw,26px);margin:20px 0}
+label,b,select{font-size:14px}select{display:block;min-height:42px;max-width:100%;padding:7px 24px 7px 9px;margin-top:5px;border:1px solid #859792;border-radius:6px;background:#fff;color:inherit}
+button,select{cursor:pointer}button{font:600 14px system-ui;background:transparent;border:1px solid #90a9a4;border-radius:24px;color:#125b52;padding:8px 14px}
+button:hover{background:#e0f4ee}button:focus-visible,select:focus-visible{outline:3px solid #1a7488}
+.track{font-variant-numeric:tabular-nums;margin:24px 0 8px;display:grid;grid-template-columns:repeat(4,1fr)}
+.tick{position:relative;border-top:2px solid #bccfc9;padding-top:11px;font-size:13px;line-height:1.35;color:var(--muted)}
+.tick:before{position:absolute;top:-6px;left:0;content:"";width:10px;height:10px;background:#4b716b;border-radius:20px}
+.tick.on{color:var(--gold);border-color:var(--gold)}.tick.on:before{background:var(--gold)}.tick strong{display:block;font-size:17px}
+.metrics{border-top:1px solid var(--line);padding-top:16px;margin-top:18px;display:grid;grid-template-columns:1fr 1.5fr;gap:12px}
+.metrics span,footer,.note{font-size:13px;color:var(--muted)}output{display:block;font-weight:700;font-size:clamp(23px,4vw,38px);letter-spacing:-1.1px;color:var(--teal)}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:10px 5px;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--muted)}td:last-child,th:last-child{text-align:right}tr.off{color:#778484;background:#f3f4f3}#reason{margin:10px 0 0;color:#134941}#warning{color:var(--gold);font-weight:600}
+footer{padding:17px 0;border-top:1px solid var(--line);margin-top:22px}
+@media(max-width:540px){.row{align-items:stretch;flex-direction:column}select{width:100%}.tick{font-size:11px}.tick strong{font-size:14px}td,th{font-size:12px}.metrics{grid-template-columns:1fr 1.4fr}}
+</style>
+<main>
+<header><span>REFUND PAIRS EVAL</span><span>018 / 019 · SYNTHETIC</span></header>
+<h1>Every refund balances. Which pack was it?</h1>
+<p>Three packs cost ¥30 each. The buyer requests one full refund at 10:00. How much was requested before the refunded pack shipped?</p>
+<section class="panel">
+<div class="row">
+<label>Line reference
+<select id="ref"><option value="">Unknown · DEMO-018</option><option value="a">Line A · DEMO-019</option><option value="c">Line C · What if?</option><option value="x">Absent line X · What if?</option></select></label>
+<label>Time used by the program
+<select id="clock"><option value="600">10:00 · Request</option><option value="720">12:00 · Completion (fault)</option></select></label>
+<button id="reset" type="button">Reset example</button>
+</div>
+<div class="track">
+<div class="tick"><strong>09:00</strong>A + B ship</div>
+<div class="tick on" id="request"><strong>10:00</strong>Request</div>
+<div class="tick"><strong>11:00</strong>C ships</div>
+<div class="tick" id="success"><strong>12:00</strong>Completion</div>
+</div>
+<div aria-live="polite">
+<div class="metrics"><div><span>Refund paid</span><output>¥30</output></div><div><span>Pre-dispatch amount</span><output id="amount">¥0 or ¥30</output></div></div>
+<p id="reason"></p><p id="warning"></p>
+</div>
+<table><thead><tr><th>Line</th><th>Pack size</th><th>Dispatch</th><th>Contribution</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note">Each row is an alternative for one refund. A match requires the same price and any supplied line reference. Only a request strictly before dispatch counts.</p>
+</section>
+<h2>What happened across all 72 pairs?</h2>
+<p>Switching to completion time kept all 144 order totals unchanged. The status or bounds changed in 75 cases. Only 27 of 72 pairs still passed both checks.</p>
+<footer><span>Deterministic example · No model scores</span><span>Runs offline · No customer data</span></footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const packs = [['a','Small',540],['b','Large',540],['c','Small',660]];
+function evaluate(ref,clock) {
+  const rows = packs.map(([id,size,sent]) => ({
+    id,size,sent,allowed:!ref || ref===id,amount:clock<sent?30:0
+  }));
+  const values=[...new Set(rows.filter(r=>r.allowed).map(r=>r.amount))].sort((a,b)=>a-b);
+  return {rows,values};
+}
+function update(){
+  const ref=el('ref').value, clock=Number(el('clock').value);
+  const {rows,values}=evaluate(ref,clock);
+  const wrong=clock!==600;
+  el('request').classList.toggle('on',!wrong);
+  el('success').classList.toggle('on',wrong);
+  el('amount').textContent=values.length?values.map(x=>'¥'+x).join(' or '):'Conflict';
+  el('reason').textContent=!values.length?'No line X appears in this order. A conflict cannot be counted as zero.':
+    values.length>1?'Two valid explanations give different answers. A or B gives ¥0. C gives ¥30.':
+    ref?'The line reference fixes the allocation.':'All lines give the same total under this clock, even though the pack is unknown.';
+  const changes=JSON.stringify(values)!==JSON.stringify(evaluate(ref,600).values);
+  el('warning').textContent=wrong?(changes?'Wrong timestamp. The displayed answer disagrees with the request-time rule.':
+    'Wrong timestamp. This input alone would miss the bug.'):'';
+  el('rows').innerHTML=rows.map(r=>'<tr class="'+(r.allowed?'':'off')+'"><td>'+r.id.toUpperCase()+'</td><td>'+r.size+'</td><td>'+(r.sent===540?'09:00':'11:00')+'</td><td>'+(r.allowed?'¥'+r.amount:'Excluded')+'</td></tr>').join('');
+}
+for(const id of ['ref','clock']) el(id).addEventListener('change',update);
+el('reset').addEventListener('click',()=>{el('ref').value='';el('clock').value='600';update()});
+update();
+</script>
+</html>
